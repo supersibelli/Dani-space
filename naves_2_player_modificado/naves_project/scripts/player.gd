@@ -27,13 +27,15 @@ var mouse_active = false
 var health_bar_bg : ColorRect
 var health_bar_fill : ColorRect
 
-# Sistema de armas: 0=Un disparo, 1=Doble (arma inicial), 2=Triple abanico,
-# 3=Ametralladora, 4=Abanico de bolas, 5=Rayo láser.
-# Las primeras 3 son las básicas; 3/4/5 son más poderosas y solo se
-# consiguen agarrando powerups que sueltan las naves al morir.
+# Sistema de armas: 0=Una bola, 1=Doble bola, 2=Triple bola (abanico),
+# 3=Misiles teledirigidos, 4=Abanico de bolas (más bolas), 5=Rayo láser.
+# Cada arma tiene un nivel que se acumula al agarrar powerups del mismo tipo.
+# Nivel 1 = arma básica, Nivel 2+ = mejorada (más proyectiles, más daño, etc.)
 var current_weapon = 1
-var weapon_names = ["UN DISPARO", "DOBLE DISPARO", "TRIPLE ABANICO", "AMETRALLADORA", "ABANICO DE BOLAS", "RAYO LÁSER"]
-var weapon_fire_rates = [0.20, 0.22, 0.24, 0.08, 0.5, 0.2]
+var weapon_names = ["UNA BOLA", "DOBLE BOLA", "TRIPLE BOLA", "MISILES", "ABANICO BOLAS", "RAYO LÁSER"]
+var weapon_fire_rates = [0.20, 0.22, 0.24, 0.30, 0.5, 0.2]
+var weapon_levels = [1, 1, 1, 1, 1, 1]  # Nivel de cada arma (1 = básico)
+var current_weapon_level = 1  # Nivel actual de la arma seleccionada
 var laser_active_node: Area2D = null
 
 # Bomba (arma secundaria): daño de área, tarda en cargar
@@ -283,31 +285,76 @@ func shoot():
 	else:
 		match current_weapon:
 			0:
-				_shoot_single()
+				_shoot_ball(1)
 			1:
-				_shoot_double()
+				_shoot_ball(2)
 			2:
-				_shoot_triple()
+				_shoot_ball(3)
 			3:
-				_shoot_machinegun()
+				_shoot_homing_missile()
 			4:
 				_shoot_ball_spread()
+			5:
+				pass  # El láser se maneja en _handle_shooting
 
 	fire_timer.start()
 
-func _shoot_machinegun():
-	if not projectile_scene:
-		return
-	var bullet = _make_bullet(2)
-	bullet.position = position + Vector2(randf_range(-3, 3), -20)
-	if "direction" in bullet:
-		bullet.direction = Vector2(randf_range(-0.05, 0.05), -1).normalized()
-	get_parent().add_child(bullet)
+func _shoot_ball(count: int):
+	# Dispara 'count' bolas en formación
+	# El nivel aumenta el daño: nivel 1 = 2 daño, nivel 2 = 3 daño, nivel 3 = 4 daño, etc.
+	var base_damage = 2
+	var damage = base_damage + (current_weapon_level - 1)
+	
+	if count == 1:
+		# Una sola bola (centro)
+		var ball = Area2D.new()
+		ball.set_script(load("res://scripts/ball_projectile.gd"))
+		ball.direction = Vector2.UP
+		ball.owner_id = player_id
+		if "damage" in ball:
+			ball.damage = damage
+		ball.position = position + Vector2(0, -20)
+		get_parent().add_child(ball)
+	elif count == 2:
+		# Dos bolas (izquierda y derecha)
+		var spread = 20
+		for i in range(2):
+			var offset = spread * (i - 0.5)
+			var ball = Area2D.new()
+			ball.set_script(load("res://scripts/ball_projectile.gd"))
+			ball.direction = Vector2.UP
+			ball.owner_id = player_id
+			if "damage" in ball:
+				ball.damage = damage
+			ball.position = position + Vector2(offset, -20)
+			get_parent().add_child(ball)
+	else:
+		# Tres o más bolas en abanico
+		var spread = deg_to_rad(45)
+		var base_angle = -PI / 2
+		for i in range(count):
+			var t = float(i) / float(count - 1) if count > 1 else 0.5
+			var angle = base_angle - spread / 2 + spread * t
+			var dir = Vector2(cos(angle), sin(angle))
+			var ball = Area2D.new()
+			ball.set_script(load("res://scripts/ball_projectile.gd"))
+			ball.direction = dir
+			ball.owner_id = player_id
+			if "damage" in ball:
+				ball.damage = damage
+			ball.position = position + dir * 20
+			get_parent().add_child(ball)
 
 func _shoot_ball_spread():
-	var count = 7
+	# Abanico de bolas - el nivel aumenta la cantidad de bolas
+	var base_count = 7
+	var count = base_count + (current_weapon_level - 1) * 2  # +2 bolas por nivel
 	var spread = deg_to_rad(75)
 	var base_angle = -PI / 2
+	
+	var base_damage = 2
+	var damage = base_damage + (current_weapon_level - 1)
+	
 	for i in range(count):
 		var t = float(i) / float(count - 1)
 		var angle = base_angle - spread / 2 + spread * t
@@ -316,6 +363,8 @@ func _shoot_ball_spread():
 		ball.set_script(load("res://scripts/ball_projectile.gd"))
 		ball.direction = dir
 		ball.owner_id = player_id
+		if "damage" in ball:
+			ball.damage = damage
 		ball.position = position + dir * 22
 		get_parent().add_child(ball)
 
@@ -342,15 +391,20 @@ func _shoot_mega_spread():
 		get_parent().add_child(bullet)
 
 func _shoot_homing_missile():
+	# Dispara misiles teledirigidos - el nivel aumenta la cantidad
 	if not missile_scene:
 		return
-	var missile = missile_scene.instantiate()
-	missile.position = position + Vector2(0, -30)
-	if "owner_id" in missile:
-		missile.owner_id = player_id
-	if "direction" in missile:
-		missile.direction = Vector2.UP
-	get_parent().add_child(missile)
+	
+	var count = 1 + (current_weapon_level - 1)  # +1 misil por nivel
+	
+	for i in range(count):
+		var missile = missile_scene.instantiate()
+		missile.position = position + Vector2((i - count/2) * 20, -30)
+		if "owner_id" in missile:
+			missile.owner_id = player_id
+		if "direction" in missile:
+			missile.direction = Vector2.UP
+		get_parent().add_child(missile)
 
 func _make_bullet(damage: int) -> Node:
 	var bullet = projectile_scene.instantiate()
@@ -360,39 +414,7 @@ func _make_bullet(damage: int) -> Node:
 		bullet.owner_id = player_id
 	return bullet
 
-func _shoot_single():
-	if projectile_scene:
-		var bullet = _make_bullet(6)
-		bullet.position = position + Vector2(0, -20)
-		get_parent().add_child(bullet)
 
-func _shoot_double():
-	if projectile_scene:
-		var bullet1 = _make_bullet(3)
-		bullet1.position = position + Vector2(-14, -20)
-		get_parent().add_child(bullet1)
-
-		var bullet2 = _make_bullet(3)
-		bullet2.position = position + Vector2(14, -20)
-		get_parent().add_child(bullet2)
-
-func _shoot_triple():
-	if projectile_scene:
-		var bullet1 = _make_bullet(2)
-		bullet1.position = position + Vector2(0, -20)
-		get_parent().add_child(bullet1)
-
-		var bullet2 = _make_bullet(2)
-		bullet2.position = position + Vector2(-18, -18)
-		if "direction" in bullet2:
-			bullet2.direction = Vector2(-0.45, -1).normalized()
-		get_parent().add_child(bullet2)
-
-		var bullet3 = _make_bullet(2)
-		bullet3.position = position + Vector2(18, -18)
-		if "direction" in bullet3:
-			bullet3.direction = Vector2(0.45, -1).normalized()
-		get_parent().add_child(bullet3)
 
 func fire_bomb():
 	if not bomb_ready or not bomb_scene:
@@ -448,15 +470,35 @@ func start_invincibility(duration):
 	await tween.finished
 	is_invincible = false
 
+func upgrade_weapon(weapon_type: int):
+	# Acumula el nivel de la arma
+	if weapon_type >= 0 and weapon_type < weapon_levels.size():
+		weapon_levels[weapon_type] += 1
+		current_weapon_level = weapon_levels[weapon_type]
+		
+		# Si es la primera vez que se obtiene esta arma, la selecciona
+		if weapon_levels[weapon_type] == 1:
+			change_weapon(weapon_type)
+		else:
+			# Si ya la teníamos, actualizamos el nivel
+			if current_weapon == weapon_type:
+				current_weapon_level = weapon_levels[weapon_type]
+				if not is_mega_active:
+					fire_timer.wait_time = weapon_fire_rates[weapon_type]
+				weapon_changed.emit(current_weapon)
+			
+		print("Jugador %d - %s nivel %d" % [player_id, weapon_names[weapon_type], weapon_levels[weapon_type]])
+
 func change_weapon(weapon_type: int):
 	if weapon_type >= 0 and weapon_type < weapon_names.size():
 		if weapon_type != 5:
 			_stop_laser()
 		current_weapon = weapon_type
+		current_weapon_level = weapon_levels[weapon_type]
 		if not is_mega_active:
 			fire_timer.wait_time = weapon_fire_rates[weapon_type]
 		weapon_changed.emit(current_weapon)
-		print("Jugador %d - Arma: %s" % [player_id, weapon_names[current_weapon]])
+		print("Jugador %d - Arma: %s (nivel %d)" % [player_id, weapon_names[current_weapon], current_weapon_level])
 
 func restore_health(amount):
 	health = min(max_health, health + amount)
