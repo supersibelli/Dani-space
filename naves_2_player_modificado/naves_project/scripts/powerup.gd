@@ -9,6 +9,15 @@ extends Area2D
 var weapon_names = ["UNA BOLA", "DOBLE BOLA", "TRIPLE BOLA", "MISILES", "ABANICO BOLAS", "RAYO LÁSER"]
 var weapon_colors = [Color.YELLOW, Color.CYAN, Color.MAGENTA, Color(1.0, 0.6, 0.1), Color(0.4, 1.0, 0.6), Color(1.0, 0.2, 0.9)]
 
+func _ready():
+	# Si weapon_type es 1 (valor por defecto), asignar un tipo aleatorio
+	# Esto es para que los powerups generados automáticamente tengan variedad
+	if weapon_type == 1:
+		# Excluir el tipo 1 (Doble Bola) ya que es el inicial del jugador
+		# y seleccionar aleatoriamente entre los otros tipos
+		var available_types = [0, 2, 3, 4, 5]
+		weapon_type = available_types[randi() % available_types.size()]
+
 var start_position: Vector2
 var bob_time = 0.0
 var bob_speed = 3.0

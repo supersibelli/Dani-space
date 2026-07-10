@@ -471,22 +471,14 @@ func start_invincibility(duration):
 	is_invincible = false
 
 func upgrade_weapon(weapon_type: int):
-	# Acumula el nivel de la arma
+	# Acumula el nivel de la arma Y cambia al nuevo tipo
 	if weapon_type >= 0 and weapon_type < weapon_levels.size():
+		# Incrementa el nivel de esta arma
 		weapon_levels[weapon_type] += 1
-		current_weapon_level = weapon_levels[weapon_type]
 		
-		# Si es la primera vez que se obtiene esta arma, la selecciona
-		if weapon_levels[weapon_type] == 1:
-			change_weapon(weapon_type)
-		else:
-			# Si ya la teníamos, actualizamos el nivel
-			if current_weapon == weapon_type:
-				current_weapon_level = weapon_levels[weapon_type]
-				if not is_mega_active:
-					fire_timer.wait_time = weapon_fire_rates[weapon_type]
-				weapon_changed.emit(current_weapon)
-			
+		# Siempre cambia al nuevo tipo de arma cuando la agarras
+		change_weapon(weapon_type)
+		
 		print("Jugador %d - %s nivel %d" % [player_id, weapon_names[weapon_type], weapon_levels[weapon_type]])
 
 func change_weapon(weapon_type: int):
