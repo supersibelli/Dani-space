@@ -1,12 +1,12 @@
 extends Area2D
 
-# Powerup de arma: al agarrarlo cambia el arma del jugador.
+# Powerup de arma: al agarrarlo acumula el tipo de arma del jugador.
 # Flota dando vueltas un rato (hover_time); si no lo agarrás en ese tiempo,
 # empieza a caer hacia abajo y si sale de la pantalla se pierde para siempre.
 
 @export var weapon_type = 1  # ver player.gd -> weapon_names (0 a 5)
 
-var weapon_names = ["UN DISPARO", "DOBLE DISPARO", "TRIPLE ABANICO", "AMETRALLADORA", "ABANICO DE BOLAS", "RAYO LÁSER"]
+var weapon_names = ["UNA BOLA", "DOBLE BOLA", "TRIPLE BOLA", "MISILES", "ABANICO BOLAS", "RAYO LÁSER"]
 var weapon_colors = [Color.YELLOW, Color.CYAN, Color.MAGENTA, Color(1.0, 0.6, 0.1), Color(0.4, 1.0, 0.6), Color(1.0, 0.2, 0.9)]
 
 var start_position: Vector2
@@ -66,8 +66,8 @@ func _process(delta):
 
 
 func apply_effect(player):
-	if player.has_method("change_weapon"):
-		player.change_weapon(weapon_type)
+	if player.has_method("upgrade_weapon"):
+		player.upgrade_weapon(weapon_type)
 
 	set_process(false)
 	var tween = create_tween()
