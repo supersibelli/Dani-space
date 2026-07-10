@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cvdk2muoa17fa"]
+
+[ext_resource type="Script" uid="uid://dvs0s0phcpmx" path="res://scripts/world.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://c2d3e4f5g6h7i" path="res://scenes/enemy.tscn" id="3_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/player2.tscn" id="4_player2"]
+[ext_resource type="PackedScene" path="res://scenes/boss.tscn" id="5_boss"]
+
+[node name="World" type="Node2D" unique_id=743112828]
+script = ExtResource("1_script")
+enemy_scene = ExtResource("3_enemy")
+player_scene = ExtResource("2_player")
+player2_scene = ExtResource("4_player2")
+boss_scene = ExtResource("5_boss")
+
+[node name="SpawnTimer" type="Timer" parent="." unique_id=337395687]
+wait_time = 1.5
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1388200068]
+
+[connection signal="timeout" from="SpawnTimer" to="." method="_on_spawn_timer_timeout"]

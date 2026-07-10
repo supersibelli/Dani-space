@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://d8f2k1a9x0q1z"]
+
+[ext_resource type="Script" path="res://scripts/bomb.gd" id="1_script"]
+
+[node name="Bomb" type="Area2D"]
+script = ExtResource("1_script")
+
+[connection signal="area_entered" from="." to="." method="_on_area_entered"]
